@@ -21,12 +21,12 @@ sealed partial class Desktop {
     [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h,IntPtr dc,uint flags);
     [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr h,uint msg,IntPtr w,
         IntPtr l,uint flags,uint ms,out IntPtr result);
-#if !PLAN_ONLY
+#if !PLAN_ONLY && !LOAD_CLICK_ONLY
     const string testFile="TEST_ONLY_DO_NOT_APPLY_fixture.txt";
     const string digest="1e55f3f9bbc29fdd8a4e8ed2d4659e925211983a40f12a2881c6c6cb2c4f03de";
 #endif
     static readonly string root=AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
-#if PLAN_ONLY
+#if PLAN_ONLY || LOAD_CLICK_ONLY
     static readonly string tag="station-"+Guid.NewGuid().ToString("N");
 #elif STATION
     static readonly string tag="station-"+Receiver.Session;
@@ -76,7 +76,7 @@ sealed partial class Desktop {
         Check(Unique("Mirror Control Window")==window && Pid(window)==pid && SameProcess()
               && IsWindowEnabled(window) && !IsIconic(window) && GetForegroundWindow()==window,
               "SID4 window or focus changed");
-#if PLAN_ONLY
+#if PLAN_ONLY || LOAD_CLICK_ONLY
         Check(!File.Exists(Path.Combine(root,"STOP")) && !File.Exists(Path.Combine(audit,"STOP")),"Paused by STOP");
 #endif
 #if STATION
@@ -110,6 +110,7 @@ sealed partial class Desktop {
         }
         return true;
     }
+#if !LOAD_CLICK_ONLY
     static Point ButtonPoint(bool saving,bool left) {
         Check(saving || !left,"Unsupported file action");
         return new Point(saving?(left?201:470):523,425);
@@ -117,7 +118,11 @@ sealed partial class Desktop {
     void PressFileButton(bool saving,bool left) {
         PressChecked(ButtonPoint(saving,left));
     }
+#endif
     void PressChecked(Point button) {
+#if LOAD_CLICK_ONLY
+        Check(button.X==523 && button.Y==425,"Only the Load button is permitted");
+#endif
         Bounds rect,after;
         Check(GetWindowRect(window,out rect) && rect.r-rect.l==700 && rect.b-rect.t==571,"Unexpected layout size");
         using(Bitmap image=new Bitmap(700,571,PixelFormat.Format24bppRgb)) {
@@ -141,6 +146,7 @@ sealed partial class Desktop {
         bool up=SendMessageTimeout(h,0x202,IntPtr.Zero,point,2,1000,out result)!=IntPtr.Zero;
         Check(down && (up || GetForegroundWindow()!=window),"Button did not respond");
     }
+#if !LOAD_CLICK_ONLY
     static string PathFor(string name){return Path.Combine(folder,name+".txt");}
     int[] Export(string name,bool left) {
         Note(name+" requested");
@@ -262,5 +268,6 @@ sealed partial class Desktop {
             return 1;
         }
     }
+#endif
 #endif
 }

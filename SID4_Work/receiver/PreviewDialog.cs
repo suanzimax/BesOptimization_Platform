@@ -78,6 +78,7 @@ sealed partial class Desktop {
         }
         return match;
     }
+#if !LOAD_CLICK_ONLY
     void FocusDialog(IntPtr dlg,HashSet<IntPtr> previous,bool saving) {
         Check(MatchDialog(dlg,previous,saving),"Original file dialog closed or changed");
         IntPtr fg=GetForegroundWindow();
@@ -329,5 +330,6 @@ sealed partial class Desktop {
         Check(!AllowedTitle("Save As",false,"save"),"Rejected Save on load");
         Check(!AllowedTitle("Unknown",true,"ok"),"Rejected unknown");
     }
+#endif
 #endif
 }

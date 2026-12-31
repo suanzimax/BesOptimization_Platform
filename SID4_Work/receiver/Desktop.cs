@@ -57,6 +57,7 @@ sealed class Desktop : IMirror {
           "Mirror Control Window must be foreground, enabled and unobstructed");
     }
 #endif
+#if !LOAD_CLICK_ONLY
     static string Label(AutomationElement el) {
         return el.Current.Name.Trim(' ', '&', '<','>','.').ToLowerInvariant();
     }
@@ -107,6 +108,7 @@ sealed class Desktop : IMirror {
         Receiver.Check(dialog==GetForegroundWindow() && IsWindowEnabled(dialog) && Pid(dialog)==pid &&
             owner==window && cls.ToString()=="#32770" && expected, "Unexpected dialog; stopped");
     }
+#endif
     static void WaitUntil(Func<bool> test,string error) {
         Stopwatch t=Stopwatch.StartNew();
         while(!test()) {
@@ -114,6 +116,7 @@ sealed class Desktop : IMirror {
             Thread.Sleep(45);
         }
     }
+#if !LOAD_CLICK_ONLY
     void FileAction(bool saving,bool left,string path) {
         Guard();
 #if PREVIEWCHECK
@@ -209,5 +212,6 @@ sealed class Desktop : IMirror {
             return 1;
         }
     }
+#endif
 #endif
 }

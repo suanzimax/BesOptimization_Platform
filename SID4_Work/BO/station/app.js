@@ -168,7 +168,20 @@ function models(){
  html("comparison",`<p>${b.source_rows} 行原始样本，回测去除完全重复行后 ${b.rows} 行，${b.groups} 种面形。单位为个。</p><table><tr><th>预测方法</th><th>平均绝对误差</th><th>均方根误差</th></tr>${Object.entries(b.scores).map(([k,v])=>`<tr><td>${({mean:"训练均值",original:"原版 BO",normalized:"校准版 BO"})[k]}</td><td>${fmt(v.mae)}</td><td>${fmt(v.rmse)}</td></tr>`).join("")}</table><p>相对原版，校准版平均绝对误差变化 ${((b.scores.normalized.mae/b.scores.original.mae-1)*100).toFixed(1)}%，暂不切换默认模型。</p>`);
  html("explain",`<p>用 ${m.rows||0} 行、${m.unique||0} 种面形拟合目标均值与测量波动。搜索 ${fmt(m.candidates)} 个候选后，按考虑噪声的期望改善量选择推荐面形。通道 0–9 在基准 ±250 内变化，其余 42 路固定。</p><p>搜索半径 ${fmt(m.radius)} · 模型标准差 ${fmt(m.sigma)} 个 · ${m.precise?"精细":"快速"}模式</p><p>模型权重靠前的通道　${(m.top||[]).map(v=>esc(v.dimension)).join("　")}。权重不代表物理因果。</p>`)
 }
+function clickCheck(r){
+ const lines=(r.lines||[]).map(x=>x.replace(/^\d\d:\d\d:\d\d /,""));
+ if(lines[1]!=="CLICK_ONLY")return null;
+ const opened=lines.length>=5 && lines[0]==="START" && lines[2]==="LOAD_CLICK_REQUESTED" &&
+   lines[3]==="LOAD_BUTTON_SENT" && /^LOAD_DIALOG_VERIFIED \d+ms$/.test(lines[4]);
+ const cancelled=opened&&lines.length===6&&lines[5]==="LOAD_CLICK_OK CANCEL_CONFIRMED";
+ const stopped=lines.some(l=>l.startsWith("STOP "));
+ if(cancelled)return {ok:true,text:"Load 已打开文件框并取消，未选文件，未执行 Apply。"};
+ if(opened)return {ok:false,text:"Load 已打开文件框，尚未确认取消。请检查窗口。"};
+ return {ok:false,text:stopped?"Load 单击测试已停止，未确认文件框。":"正在等待原厂 Load 文件框。"};
+}
 function stationProgress(c){
+ const test=clickCheck(s.reports[0]||{});
+ if(test)return (c.connected?"本次回执　":"历史回执　")+test.text;
  const note=c.station_note||"";
  if(!c.connected)return "文件服务未连接。下方仅展示历史回执。";
  if(/ STOP | CANCELLED/.test(note))return "上次工作站操作已停止，请核对最后的导出与原厂窗口。没有自动重发。";
@@ -190,7 +203,12 @@ async function device(){
  if(linkURL)URL.revokeObjectURL(linkURL);linkURL=URL.createObjectURL(img);$("frame").src=linkURL;show("frame",true)}
  catch{lastFrame="";show("frame",false);show("watermark",true)}
  }
- html("reports",s.reports.map(r=>`<div class="between item"><span>${r.version}</span><strong class="${["NEW_PLAN_AND_RESTORE","SAME_PLAN_ONLY","SAVE_VERIFIED"].includes(r.status)?"ok":"warn"}">${esc(reportStates[r.status]||r.status)}</strong></div>`).join(""))
+ html("reports",s.reports.map(r=>{
+   const test=clickCheck(r);
+   const good=test?test.ok:["NEW_PLAN_AND_RESTORE","SAME_PLAN_ONLY","SAVE_VERIFIED"].includes(r.status);
+   return `<div class="between item"><span>${esc(test?"Load 单击测试":r.version)}</span><strong class="${good?"ok":"warn"}">${esc(test?test.text:reportStates[r.status]||r.status)}</strong></div>`;
+ }).join(""))
+
 }
 // SID4 mirror diagram: 0 at center, 1/7/19/37 at top, increasing counterclockwise.
 const pts=[[0,0]];

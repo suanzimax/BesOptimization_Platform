@@ -40,6 +40,15 @@ python -B -X utf8 BO\station_server.py --open
 
 ## 按顺序验收
 
+### 只验证 Load 按钮时
+
+**运行 `SID4_LoadClick.exe`。** 它与 `SID4_PlanCheck.exe` 是不同程序。这里只检查按钮与文件选择框，没有试载、保存或执行步骤。
+
+1. 如需从源代码构建，在具备上述私有参考截图和 .NET 引用的 Win11 副本里运行 `.\receiver\build-load-click.ps1`。构建前会在本机测试窗口验证一次打开与取消。程序只绑定经过核对的镜控布局。将核准版本单独传至 Win7 的交换目录并核对摘要。
+2. 关闭旧检查程序，取消遗留的 Save 对话框，保持原厂镜控窗口可见。在 Win7 双击 `SID4_LoadClick.exe` 一次即可。启动即测试，请勿重复打开。
+3. 程序识别右侧 Load，单击一次，确认新对话框属于原厂进程，核对标题、所有者与前台窗口，再尝试一次取消。没有选择文件或确认打开的代码。若窗口无法确认，不会重试。遗留的选择框可在现场点“取消”关闭。
+4. **判据**　同一会话日志需依次出现 `CLICK_ONLY`、`LOAD_CLICK_REQUESTED`、`LOAD_BUTTON_SENT` 和 `LOAD_DIALOG_VERIFIED`，才能判定按钮有效。`LOAD_CLICK_OK CANCEL_CONFIRMED` 证明对话框已取消。发送鼠标事件本身不能判定成功。此检查不改变测量录入状态。
+
 ### A　只做 Save
 
 Win11 进入 **Win7 镜控 → 连接 Win7**。Win7 保持原厂 Mirror Control 窗口可见且无遮挡，启动已验证的工作站程序。在标题含 `SID4 Station` 的黑色控制台按一次回车，随后不要切换焦点。四份独立文件应为 `before-left`、`before-right`、`repeat-left`、`repeat-right`。同一侧的 52 路数值必须一致。此路径结束后正常退出，不执行 Load 或 Apply。
@@ -85,7 +94,8 @@ flowchart TD
 ```powershell
 $tag = Read-Host '已传输的 field 场次目录名'
 $job = Read-Host '该场次的任务编号'
-.eceiveruild-plan-only.ps1 -Tag $tag -Job $job
+.
+eceiveruild-plan-only.ps1 -Tag $tag -Job $job
 python -B -X utf8 BOield_preview_audit.py $tag $job next --watch-seconds 1800
 ```
 
