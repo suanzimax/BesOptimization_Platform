@@ -140,7 +140,9 @@ sealed class MirrorView {
             output=Path.Combine(folder,"mirror.view");
             using(Mutex mutex=new Mutex(false,@"Local\SID4_Mirror_View_v1")) {
                 if(!mutex.WaitOne(0,false)) return 1;
+#if !PLAN_ONLY && !STATION
                 Console.Title="SID4 | Mirror window sharing | READ ONLY";
+#endif
                 Console.WriteLine("Sharing only the SID4 Mirror Control Window to SID4_Exchange.");
                 Console.WriteLine("No input or Apply. Close to stop. Automatic stop after 2 hours.");
                 Stopwatch life=Stopwatch.StartNew();

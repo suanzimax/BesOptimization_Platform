@@ -29,6 +29,15 @@ sealed partial class Desktop {
             Desktop test=new Desktop(own.Handle);
             string file=Path.Combine(folder,"test 52 channels.txt");
             foreach(bool saving in new bool[]{true,false}) {
+                // The test process starts without an interactive console. Do not start
+                // the dialog worker until our own WinForms owner is active.
+                own.Activate();
+                Stopwatch ready=Stopwatch.StartNew();
+                while(ready.ElapsedMilliseconds<550 || GetForegroundWindow()!=own.Handle) {
+                    Check(ready.ElapsedMilliseconds<4000,"Test owner not foreground");
+                    Application.DoEvents();
+                    Thread.Sleep(20);
+                }
                 HashSet<IntPtr> previous=test.VisibleSid4();
                 Exception fault=null;
                 Thread check=new Thread(new ThreadStart(delegate {

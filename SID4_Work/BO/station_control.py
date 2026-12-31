@@ -18,6 +18,25 @@ async def inspect_stage(files, name, content, directory):
     report = dict(log=name, status="RUNNING", digest=sha(content), exports={})
     if not lines or "STOP " in lines[-1] or "CANCELLED" in lines[-1]:
         report["status"] = "STOPPED"
+        # An interrupted preflight may still have useful native exports. Never
+        # upgrade STOPPED, even when all of the logged files are available.
+        for key in ("before-left","before-right","repeat-left","repeat-right",
+                    "candidate-right","candidate-left","after-right","after-left"):
+            if not any(line.endswith(" " + key + " 52 values") for line in lines):
+                continue
+            path = name[:-4] + "-" + key + ".txt"
+            try:
+                raw = await files.read(path)
+                observed(raw, key.split("-")[1])
+                require(await files.read(path) == raw, "停止后的文件发生变化")
+                local = directory / path
+                if not local.exists():
+                    with local.open("xb") as output:
+                        output.write(raw)
+                require(local.read_bytes() == raw, "已缓存的文件与原件冲突")
+                report["exports"][key] = sha(raw)
+            except (ValueError, OSError):
+                report.setdefault("unverified", []).append(key)
         return report
     if "SAVE_VERIFIED" not in text:
         return report

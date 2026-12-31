@@ -100,24 +100,53 @@ sealed partial class Desktop {
         }
         Check(GetForegroundWindow()==dlg && MatchDialog(dlg,previous,saving),"Voltage dialog cannot be focused");
     }
+    // LabVIEW can briefly return to the mirror before activating its main frame.
+    // Only a just-closed, verified file dialog is allowed this settling interval.
     void ReturnToPanel(IntPtr dlg) {
         Stopwatch wait=Stopwatch.StartNew();
         bool refocused=false;
+        long since=-1, mainSince=-1;
         while(wait.ElapsedMilliseconds<6500) {
+            Check(Pid(window)==pid && IsWindowVisible(window) && !IsIconic(window),
+                  "Mirror disappeared while closing file dialog");
             IntPtr fg=GetForegroundWindow();
-            if(!IsWindowVisible(dlg) && IsWindowEnabled(window)) {
-                if(fg==window) return;
-                if(!refocused && IsMain(fg) && SameProcess() && Pid(window)==pid) {
-                    foreach(IntPtr h in VisibleSid4())
-                        Check(ClassOf(h)!="#32770","Another SID4 dialog is still open");
-                    refocused=true;
-                    Note("Restoring mirror focus after file dialog");
-                    SetForegroundWindow(window);
+            if(fg!=IntPtr.Zero && Pid(fg)!=pid)
+                throw new InvalidOperationException("Another application has focus after file dialog. No input sent.");
+            bool closed=!IsWindowVisible(dlg);
+            if(closed && IsWindowEnabled(window)) {
+                foreach(IntPtr h in VisibleSid4())
+                    Check(ClassOf(h)!="#32770","Another SID4 dialog is still open");
+                if(fg==window) {
+                    if(since<0) since=wait.ElapsedMilliseconds;
+                    if(wait.ElapsedMilliseconds-since>=450) {
+#if DIALOG_FIXTURE && !LOCAL_E2E
+                        Check(pid==Process.GetCurrentProcess().Id && SameProcess() &&
+                              GetForegroundWindow()==window,"Local dialog owner changed");
+#else
+                        Guard();
+#endif
+                        return;
+                    }
+                } else {
+                    since=-1;
+                    if(fg!=IntPtr.Zero && fg!=dlg && !IsMain(fg))
+                        throw new InvalidOperationException("Unexpected SID4 window after file dialog");
+                    if(IsMain(fg)) {
+                        if(mainSince<0) mainSince=wait.ElapsedMilliseconds;
+                        if(!refocused && wait.ElapsedMilliseconds-mainSince>=160) {
+                            Check(Unique("Mirror Control Window")==window && SameProcess() &&
+                                  GetForegroundWindow()==fg && IsMain(fg),"SID4 focus changed during handoff");
+                            refocused=true;
+                            Note("Returning from SID4 main frame to original mirror");
+                            SetForegroundWindow(window);
+                        }
+                    }
                 }
-            }
-            Thread.Sleep(45);
+            } else since=-1;
+            if(!IsMain(fg))mainSince=-1;
+            Thread.Sleep(30);
         }
-        throw new InvalidOperationException("File operation did not return to mirror: "+Summary(GetForegroundWindow()));
+        throw new InvalidOperationException("Mirror focus not stable after dialog: "+Summary(GetForegroundWindow()));
     }
     static bool Filename(AutomationElement edit) {
         string name=Label(edit).TrimEnd(':');
@@ -191,7 +220,7 @@ sealed partial class Desktop {
         } else if(TryNativeOk(dlg,previous,saving,path,value)) {
             Note("Confirmed by native voltage dialog button");
         } else {
-#if STATION || DIALOG_FIXTURE
+#if STATION || DIALOG_FIXTURE || PLAN_ONLY
             throw new InvalidOperationException("No unambiguous file confirmation. No click sent.");
 #else
             // Never guess the location of OK. A local operator can confirm the

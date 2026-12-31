@@ -56,6 +56,17 @@ def field_input(folder, job):
     return receipt, values
 
 
+def current_difference(current, target):
+    frozen = sum(a != b for a, b in zip(current[10:], target[10:]))
+    delta = max(abs(a - b) for a, b in zip(current, target))
+    lines = [
+        f"左侧非零通道 {sum(v != 0 for v in current)}/52。固定通道不符 {frozen}/42。最大绝对差值 {delta} mV。"
+    ]
+    if frozen or delta > 250:
+        lines.append("**当前值不满足受控执行约束，禁止 Apply。**")
+    return lines
+
+
 def inspect(folder, job, station):
     receipt, target = field_input(folder, job)
     report = load(ROOT / "station.json")
@@ -76,6 +87,35 @@ def inspect(folder, job, station):
         "传输回执与本轮文件一致。固定预览文件与本轮 TXT 的 52 路目标相同，文件名与时间戳可以不同。",
         f"最新工作站日志　`{lines[-1][:200]}`",
     ]
+    pin = " PLAN_ONLY " + receipt["name"] + " " + receipt["sha256"]
+    if any(" PLAN_ONLY " in line for line in lines):
+        require(
+            sum(line.endswith(pin) for line in lines) == 1,
+            "程序所绑定的计划与本轮传输不一致",
+        )
+        details[5] = (
+            "本轮真实 TXT 的文件名和摘要已与工作站绑定。核验以原厂数值导出为准。"
+        )
+    if report.get("status") == "STOPPED" and not any(
+        " Right Load " in line for line in lines
+    ):
+        details.append("工作站在首次 Load 之前停止。未取得试载证据。")
+        partial = {}
+        for key in STEPS[:4]:
+            cached = ROOT / (name + "-" + key + ".txt")
+            if cached.exists() and any(
+                x.endswith(" " + key + " 52 values") for x in lines
+            ):
+                partial[key] = observed(cached.read_bytes(), key.split("-")[1])
+        if "before-left" in partial and partial["before-left"] == partial.get(
+            "repeat-left"
+        ):
+            details.append("已独立读取并比较两份左侧 Save。")
+            details.extend(current_difference(partial["before-left"], target))
+        if "before-right" in partial:
+            changed = sum(a != b for a, b in zip(partial["before-right"], target))
+            details.append(f"右侧原计划与本轮目标有 {changed} 路不同。")
+        return details, True
     if report["status"] in {"STOPPED", "UNVERIFIED"} or any(
         " STOP " in x or x.endswith(" CANCELLED") for x in lines
     ):
@@ -93,6 +133,7 @@ def inspect(folder, job, station):
     for side in ("left", "right"):
         require(values["before-" + side] == values["repeat-" + side], "两次保存不一致")
     details.append("左右各两次 Save 已独立核对，同侧 52 路一致。")
+    details.extend(current_difference(values["before-left"], target))
     if not complete:
         return details + ["未收到完整 Load 和恢复证据。"], False
     require(values["before-right"] != target, "原计划已相同，无法证明加载变化")
@@ -117,12 +158,33 @@ def main():
     require(not (WORK / "DEMO_ONLY").exists(), "本功能只读取现场资料")
     require(
         re.fullmatch(r"field-[0-9a-f]{12}", args.tag)
-        and all(re.fullmatch(r"[0-9a-f]{32}", s) for s in [args.job, args.station]),
+        and re.fullmatch(r"[0-9a-f]{32}", args.job)
+        and (args.station == "next" or re.fullmatch(r"[0-9a-f]{32}", args.station)),
         "场次、任务或会话编号不正确",
     )
     folder = WORK / "web_sessions" / args.tag
-    out = folder / ("preview-" + args.job + "-" + args.station + ".md")
     deadline = time.monotonic() + min(7200, max(0, args.watch_seconds))
+    if args.station == "next":
+        receipt, _ = field_input(folder, args.job)
+        pin = " PLAN_ONLY " + receipt["name"] + " " + receipt["sha256"]
+        print("Waiting for matching field plan receipt", flush=True)
+        while True:
+            try:
+                meta = load(ROOT / "station.json")
+                match = re.fullmatch(r"station-([a-f0-9]{32})[.]log", meta["log"])
+                if match:
+                    raw = (ROOT / meta["log"]).read_bytes()
+                    if sha(raw) == meta["digest"] and any(
+                        x.endswith(pin) for x in raw.decode("utf-8-sig").splitlines()
+                    ):
+                        args.station = match[1]
+                        break
+            except (OSError, ValueError, KeyError):
+                pass
+            if time.monotonic() >= deadline:
+                raise SystemExit("No matching plan receipt")
+            time.sleep(2)
+    out = folder / ("preview-" + args.job + "-" + args.station + ".md")
     last = None
     while True:
         try:

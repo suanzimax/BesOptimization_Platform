@@ -21,10 +21,14 @@ sealed partial class Desktop {
     [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h,IntPtr dc,uint flags);
     [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr h,uint msg,IntPtr w,
         IntPtr l,uint flags,uint ms,out IntPtr result);
+#if !PLAN_ONLY
     const string testFile="TEST_ONLY_DO_NOT_APPLY_fixture.txt";
     const string digest="1e55f3f9bbc29fdd8a4e8ed2d4659e925211983a40f12a2881c6c6cb2c4f03de";
+#endif
     static readonly string root=AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
-#if STATION
+#if PLAN_ONLY
+    static readonly string tag="station-"+Guid.NewGuid().ToString("N");
+#elif STATION
     static readonly string tag="station-"+Receiver.Session;
 #else
     static readonly string tag="preview4-"+Guid.NewGuid().ToString("N");
@@ -72,6 +76,9 @@ sealed partial class Desktop {
         Check(Unique("Mirror Control Window")==window && Pid(window)==pid && SameProcess()
               && IsWindowEnabled(window) && !IsIconic(window) && GetForegroundWindow()==window,
               "SID4 window or focus changed");
+#if PLAN_ONLY
+        Check(!File.Exists(Path.Combine(root,"STOP")) && !File.Exists(Path.Combine(audit,"STOP")),"Paused by STOP");
+#endif
 #if STATION
         CheckJobLocks();
 #else
@@ -170,11 +177,13 @@ sealed partial class Desktop {
         Directory.CreateDirectory(folder);
         int[] current=Export("before-left",true);
         int[] plan=Export("before-right",false);
-#if STATION
+#if STATION || PLAN_ONLY
         Check(Same(current,Export("repeat-left",true)) && Same(plan,Export("repeat-right",false)),
               "The two Save sets differ");
         Note("SAVE_VERIFIED");
         if(!change)return;
+#endif
+#if STATION
         lastKnown=current;
 #endif
         if(change) {
@@ -221,7 +230,7 @@ sealed partial class Desktop {
         Console.WriteLine("PASS: three real captures, negative layouts, file-only actions, pinned candidate, SID4 focus policy.");
         return 0;
     }
-#elif !STATION && !DIALOG_FIXTURE
+#elif !STATION && !DIALOG_FIXTURE && !PLAN_ONLY
     [STAThread] static int Main() {
         const string title="SID4 | Preview 4 | Right panel test only";
         SetProcessDPIAware();
