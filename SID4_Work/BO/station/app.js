@@ -172,7 +172,7 @@ function stationProgress(c){
  const note=c.station_note||"";
  if(!c.connected)return "文件服务未连接。下方仅展示历史回执。";
  if(!c.live)return "未收到连续新帧。上次回执不代表当前设备状态。";
- if(/\sSTART$/.test(note))return "Win7 程序已启动，正等待控制台选择。直接按回车只检查两组 Save，不会执行 Load 或 Apply。";
+ if(/\sSTART$/.test(note))return "Win7 工作站等待本地选择。直接回车只做双侧 Save。现场确认 Load 只改右侧计划后，在工作站控制台输入 PREVIEW 并回车，可自动试载固定计划、回读和恢复。预览不执行 Apply。";
  if(/\sSAVE_VERIFIED$/.test(note))return "工作站报告两组 Save 完成。独立比对结果见下方，尚未验证 Load。";
  if(/\sCANDIDATE_AND_RESTORE_OK$/.test(note))return "工作站报告原计划已恢复。请以下方独立核验结果为准，尚未启用 Apply。";
  if(/ STOP | CANCELLED/.test(note))return "工作站已停止。请查看日志，不会重发任务。";
