@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="428" viewBox="0 0 1120 428" role="img" aria-labelledby="title desc">
+<title id="title">从一轮实验到下一份面形</title>
+<desc id="desc">从录入结果开始，经贝叶斯优化生成目标，传输、核对右侧计划，再核对两次左侧软件值，最后解锁下一次录入。任一回读不符暂停。</desc>
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#57d8c0"/></marker>
+  <style>
+    text{font-family:'Segoe UI','Microsoft YaHei','Noto Sans CJK SC',sans-serif;fill:#f2f7fc}
+    .head{font-size:25px;font-weight:700}.sub{fill:#a8c4d8;font-size:17px}.step{font-size:20px;font-weight:600}
+    .num{fill:#5ae3c6;font-size:16px;font-weight:600;letter-spacing:1px}.link{fill:none;stroke:#57d8c0;stroke-width:2.5;marker-end:url(#arrow)}
+    .box{fill:#162f45;stroke:#355570}
+  </style>
+</defs>
+<rect width="1120" height="428" rx="20" fill="#0c2032"/>
+<text x="36" y="46" class="head">SID4　从一轮实验到下一份面形</text>
+<text x="1083" y="44" text-anchor="end" class="sub">52 路目标　 /　10 路可调　 /　42 路固定</text>
+<g class="box"><rect x="36" y="82" width="224" height="134" rx="13"/><rect x="306" y="82" width="224" height="134" rx="13"/><rect x="576" y="82" width="224" height="134" rx="13"/><rect x="846" y="82" width="238" height="134" rx="13"/></g>
+<g class="num"><text x="56" y="113">01　工作台</text><text x="326" y="113">02　优化器</text><text x="596" y="113">03　文件交换</text><text x="866" y="113">04　SID4 右侧</text></g>
+<g class="step"><text x="56" y="152">录入本轮结果</text><text x="326" y="152">推荐下一轮</text><text x="596" y="152">传输并回读 TXT</text><text x="866" y="152">加载计划并导出</text></g>
+<g class="sub"><text x="56" y="188">单发或多发原始值</text><text x="326" y="188">拟合与约束检查</text><text x="596" y="188">逐字节核对文件</text><text x="866" y="188">逐路核对 Set-up</text></g>
+<path class="link" d="M260 149H300"/><path class="link" d="M530 149H570"/><path class="link" d="M800 149H840"/>
+<path class="link" d="M968 216V262"/>
+<rect x="576" y="268" width="508" height="114" rx="13" fill="#103e40" stroke="#2f8077"/>
+<text x="596" y="300" class="num">05　SID4 左侧</text>
+<text x="596" y="333" class="step">当前值已匹配则跳过 Apply</text>
+<text x="596" y="362" class="sub">两次独立导出均与 52 路目标一致，才允许录入</text>
+<path class="link" d="M576 295H148V222"/>
+<text x="199" y="278" class="num">核验通过，进入下一轮</text>
+<rect x="36" y="329" width="494" height="53" rx="10" fill="#462f2a"/>
+<text x="56" y="362" style="fill:#ffce9b;font-size:18px">异常时暂停核对　·　禁止自动重发 Apply</text>
+</svg>

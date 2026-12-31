@@ -1,0 +1,52 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="application-name" content="sid4-workstation"><meta name="token" content="STATION_TOKEN"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SID4 · 面形实验台</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="app.css"><script defer src="app.js"></script></head>
+<body>
+<button class="btn" data-act="pauseLive" hidden id="pauseLive">暂停实机</button><header><div class="bar"><div class="brand"><img src="mark.svg" alt=""><b>SID4</b><span>面形实验台</span></div>
+<nav><button data-page="desk" class="active">工作台</button><button data-page="device">Win7 镜控</button><button data-page="runs">实验记录</button><button data-page="model">模型评估</button><button data-page="debug">日志与调试</button></nav>
+<button id="network" data-page="device"><i></i>检测中</button></div></header>
+<div id="err" hidden></div>
+<div class="layout"><main>
+<section id="desk">
+<div class="between title"><div><div class="eyebrow" id="session">读取场次中</div><h1 id="headline">正在打开实验台</h1></div>
+<div class="row"><button class="btn" data-act="folder">打开文件夹</button><button class="btn dark" data-act="new">＋ 新建场次</button></div></div>
+<div id="steps" class="steps"></div>
+<div class="card visual">
+<div class="between"><h2>目标面形 <span id="mode" class="tag"></span></h2><div class="row"><button class="text" data-act="table">52 路数值</button><button class="btn small" data-act="txt">↓ 下载 TXT</button></div></div>
+<div class="chart"><div class="plot"><canvas id="map" width="760" height="560" aria-label="52 路目标值插值图"></canvas><div id="tip">目标插值示意 · 非实测　悬停查看通道</div><div class="legend"><span>−17000</span><b></b><span>17000</span></div></div>
+<div id="stats"></div></div>
+<div id="filename"></div></div>
+<div class="card instruction">
+<div class="row"><span class="promptIcon">→</span><h2 id="next">准备中</h2></div>
+<p id="hint"></p>
+<form id="measure"><input id="shots" autocomplete="off" aria-label="本轮质子数" placeholder="例如 12500000，多发用空格分开"><button class="btn primary" id="submit">记录并推荐下一轮 →</button></form>
+<div id="actions" class="row"></div><div id="inputnote" role="status"></div>
+</div>
+<div class="card mini"><div class="between"><h2>本轮动态</h2><button class="text" data-page="debug">全部日志 ↗</button></div><div id="events"></div></div>
+</section>
+<section id="device" hidden>
+<div class="between title"><h1>Win7 镜控</h1><button class="btn" id="connect" data-act="link">连接 Win7</button></div>
+<div class="card"><div class="between"><h2>SID4 窗口 · 只读</h2><span id="live" class="tag"></span></div><div class="feed"><img id="frame" alt="SID4 镜控窗口"><strong id="watermark">历史画面</strong></div><p id="devicehint"></p></div>
+<div class="card"><h2>实机预览进度</h2><p id="stationNote"></p><div id="reports"></div><p>右侧为计划，左侧为当前软件值。只有导出数据可以逐通道比对。实机任务需要现场及网页双端启用。色彩图不能证明镜体位移。</p><button class="btn" data-page="debug">查看诊断详情</button></div>
+</section>
+<section id="runs" hidden><div class="between title"><h1>实验记录</h1><button class="btn dark" data-act="new">＋ 新建场次</button></div>
+<div class="card"><div class="between"><h2 id="runname">当前场次</h2><button class="btn small" data-act="csv">↓ 导出训练 CSV</button></div><div id="history"></div><p id="directory"></p></div>
+<div class="card"><h2>切换网页场次</h2><div id="sessions"></div></div></section>
+<section id="model" hidden><div class="title"><h1>模型评估</h1></div>
+<div class="card"><h2>历史数据 · 四折分组验证</h2><p>以面形分组，同一种面形不会同时进入训练集和验证集。误差越低越好。</p><div id="comparison"></div></div>
+<div class="card"><h2>这轮面形是怎样选出的？</h2><div id="explain"></div><p>预测值用于排序，无法保证实际提升。按面形分组的回测只衡量历史预测误差，不能直接证明下一发效果。</p></div>
+<div class="card"><h2>优化建议</h2><p>保留原版作为对照。优先复核重复记录、记录每发原始值、用同一面形的重复测试估计波动。标准化噪声版本可在新演练中单独试用，不会替换实验模型。</p><button data-act="new" class="btn">新建对照演练</button></div>
+</section>
+<section id="debug" hidden><div class="between title"><h1>日志与调试</h1><button class="btn" data-act="audit">↓ 导出诊断 JSON</button></div>
+<div class="card"><h2>延时分析</h2><p id="timingNote"></p><div id="timingTable" style="overflow:auto"></div><p>按当前场次统计成功步骤。P95 至少需要 20 次。总耗时包含子步骤，不能重复相加。网页耗时仅统计本标签页前台操作，设备操作需要独立回执。</p><h3>独立基准测试</h3><p id="benchTime"></p></div>
+<div id="diagnosis" class="card"></div>
+<div class="card"><div class="between"><h2>运行日志</h2><select id="filter"><option value="">全部级别</option><option value="error">错误</option><option value="warn">提醒</option><option value="ok">通过</option><option value="info">过程</option></select></div><div id="logs"></div></div>
+<div class="card"><h2>Win7 预览原始回执</h2><div id="rawlogs"></div></div></section>
+</main>
+<aside class="card">
+<div class="agentHead"><div class="spark">✦</div><div><h2>实验助手</h2><span id="agentstatus">Codex · 只读分析</span></div><button data-act="clear" title="清空对话" class="text">清空</button></div>
+<div id="chat"><div class="from">本地数据检查</div><div id="insight" class="bubble"></div><div id="messages"></div></div>
+<div class="composer"><div id="suggestions"><button>下一步该做什么？</button><button>为什么推荐这组面形？</button><button>分析本轮波动</button></div>
+<form id="chatForm"><textarea rows="2" id="question" maxlength="1500" placeholder="询问模型、数据或加载问题…" aria-label="提问"></textarea><div class="between"><small>Enter 发送 · Shift + Enter 换行</small><button id="ask" aria-label="发送问题">↑</button></div></form>
+<small>发送时，Codex 会收到问题、近期对话和本场统计摘要。不会发送画面、密码或完整面形。</small></div>
+</aside></div>
+<dialog id="dialog"><div class="between"><h2 id="dialogTitle"></h2><button class="x" data-act="close" aria-label="关闭">×</button></div><div id="content"></div></dialog><div id="toast" role="status" hidden></div>
+</body></html>
