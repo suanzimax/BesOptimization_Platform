@@ -42,10 +42,10 @@ python -B -X utf8 BO\station_server.py --open
 
 ### 只验证 Load 按钮时
 
-**运行 `SID4_LoadClick.exe`。** 它与 `SID4_PlanCheck.exe` 是不同程序。这里只检查按钮与文件选择框，没有试载、保存或执行步骤。
+**运行 `SID4_LoadClick2.exe`。** 它与 `SID4_PlanCheck.exe` 是不同程序。这里只检查按钮与文件选择框，没有试载、保存或执行步骤。
 
 1. 如需从源代码构建，在具备上述私有参考截图和 .NET 引用的 Win11 副本里运行 `.\receiver\build-load-click.ps1`。构建前会在本机测试窗口验证一次打开与取消。程序只绑定经过核对的镜控布局。将核准版本单独传至 Win7 的交换目录并核对摘要。
-2. 关闭旧检查程序，取消遗留的 Save 对话框，保持原厂镜控窗口可见。在 Win7 双击 `SID4_LoadClick.exe` 一次即可。启动即测试，请勿重复打开。
+2. 关闭旧检查程序，取消遗留的 Save 对话框，保持原厂镜控窗口可见。在 Win7 双击 `SID4_LoadClick2.exe` 一次即可。启动后最多等待 60 秒。如果原厂镜控窗口没有置前，只点一次它的标题栏。焦点连续稳定 700 毫秒后才允许单击 Load。若出现其他原厂对话框会停下，不会重试。
 3. 程序识别右侧 Load，单击一次，确认新对话框属于原厂进程，核对标题、所有者与前台窗口，再尝试一次取消。没有选择文件或确认打开的代码。若窗口无法确认，不会重试。遗留的选择框可在现场点“取消”关闭。
 4. **判据**　同一会话日志需依次出现 `CLICK_ONLY`、`LOAD_CLICK_REQUESTED`、`LOAD_BUTTON_SENT` 和 `LOAD_DIALOG_VERIFIED`，才能判定按钮有效。`LOAD_CLICK_OK CANCEL_CONFIRMED` 证明对话框已取消。发送鼠标事件本身不能判定成功。此检查不改变测量录入状态。
 

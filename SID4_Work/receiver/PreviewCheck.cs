@@ -66,10 +66,14 @@ sealed partial class Desktop {
         pid=Pid(window);
         using(Process p=Process.GetProcessById(pid)) started=p.StartTime.Ticks;
         Check(pid>0 && SameProcess(),"Cannot confirm SID4 process");
+#if LOAD_CLICK_ONLY
+        if(IsWindowEnabled(window) && !IsIconic(window)) SetForegroundWindow(window);
+#else
         SetForegroundWindow(window);
         WaitUntil(delegate{return GetForegroundWindow()==window;},"Mirror not in front");
         Thread.Sleep(320);
         Guard();
+#endif
     }
 #endif
     void Guard() {

@@ -13,7 +13,51 @@ sealed partial class Desktop {
         return String.Equals(text,"Cancel",StringComparison.OrdinalIgnoreCase) ||
                text=="\u53d6\u6d88" || text=="\u53d6\u6d88(C)";
     }
+    // Only after an explicit local launch. Wait without mouse or keyboard input.
+    // Stop on an unexpected dialog or a changed process. A single focus handoff
+    // is allowed from SID4's own main frame, never from a different application.
+    void AwaitLoadFocus() {
+        Stopwatch timer=Stopwatch.StartNew();
+        long stable=-1, mainSince=-1;
+        string last="";
+        bool returned=false;
+        while(timer.ElapsedMilliseconds<60000) {
+            Check(Pid(window)==pid && IsWindowVisible(window) && SameProcess() &&
+                  Unique("Mirror Control Window")==window, "Mirror identity changed before Load");
+            Check(!File.Exists(Path.Combine(root,"STOP")) && !File.Exists(Path.Combine(audit,"STOP")) &&
+                  !File.Exists(Path.Combine(root,"pending.lock")) && !File.Exists(Path.Combine(audit,"pending.lock")),
+                  "Stopped or pending job. No click.");
+            foreach(IntPtr h in VisibleSid4())
+                Check(ClassOf(h)!="#32770","Existing SID4 dialog. No click.");
+            IntPtr fg=GetForegroundWindow();
+            bool main=IsMain(fg);
+            string state=!IsWindowEnabled(window)?"DISABLED":IsIconic(window)?"MINIMIZED":
+                fg==window?"SETTLING":main?"SID4_MAIN":"WAIT_FOR_MIRROR";
+            if(last!=state) {
+                Note("FOCUS "+state);
+                last=state;
+            }
+            if(state=="SETTLING") {
+                if(stable<0) stable=timer.ElapsedMilliseconds;
+                if(timer.ElapsedMilliseconds-stable>=700) {
+                    Guard();
+                    return;
+                }
+            } else stable=-1;
+            if(state=="SID4_MAIN") {
+                if(mainSince<0) mainSince=timer.ElapsedMilliseconds;
+                if(!returned && timer.ElapsedMilliseconds-mainSince>=400 &&
+                   GetForegroundWindow()==fg && IsMain(fg)) {
+                    returned=true;
+                    SetForegroundWindow(window);
+                }
+            } else mainSince=-1;
+            Thread.Sleep(55);
+        }
+        throw new InvalidOperationException("No stable foreground mirror for 60s ("+last+"). No click.");
+    }
     void ClickAndObserve() {
+        AwaitLoadFocus();
         Guard();
         HashSet<IntPtr> previous=VisibleSid4();
         foreach(IntPtr h in previous) Check(ClassOf(h)!="#32770","Existing dialog. No click.");
@@ -57,7 +101,7 @@ sealed partial class Desktop {
     }
 #if !LOAD_CLICK_TEST
     [STAThread] static int Main() {
-        const string caption="SID4 | Load button check";
+        const string caption="SID4 | Load button check 2";
         SetProcessDPIAware();
         try {
             Check(Path.GetFileName(root)=="SID4_Exchange" &&

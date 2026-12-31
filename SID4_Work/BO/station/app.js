@@ -169,12 +169,15 @@ function models(){
  html("explain",`<p>用 ${m.rows||0} 行、${m.unique||0} 种面形拟合目标均值与测量波动。搜索 ${fmt(m.candidates)} 个候选后，按考虑噪声的期望改善量选择推荐面形。通道 0–9 在基准 ±250 内变化，其余 42 路固定。</p><p>搜索半径 ${fmt(m.radius)} · 模型标准差 ${fmt(m.sigma)} 个 · ${m.precise?"精细":"快速"}模式</p><p>模型权重靠前的通道　${(m.top||[]).map(v=>esc(v.dimension)).join("　")}。权重不代表物理因果。</p>`)
 }
 function clickCheck(r){
- const lines=(r.lines||[]).map(x=>x.replace(/^\d\d:\d\d:\d\d /,""));
+ const raw=(r.lines||[]).map(x=>x.replace(/^\d\d:\d\d:\d\d /,""));
+ const lines=raw.filter(x=>!/^FOCUS (SETTLING|DISABLED|MINIMIZED|SID4_MAIN|WAIT_FOR_MIRROR)$/.test(x));
  if(lines[1]!=="CLICK_ONLY")return null;
  const opened=lines.length>=5 && lines[0]==="START" && lines[2]==="LOAD_CLICK_REQUESTED" &&
    lines[3]==="LOAD_BUTTON_SENT" && /^LOAD_DIALOG_VERIFIED \d+ms$/.test(lines[4]);
  const cancelled=opened&&lines.length===6&&lines[5]==="LOAD_CLICK_OK CANCEL_CONFIRMED";
  const stopped=lines.some(l=>l.startsWith("STOP "));
+ if(raw.at(-1)?.startsWith("FOCUS "))return {ok:false,text:"正在等镜控窗口稳定。若未置前，点一下标题栏即可。"};
+ if(stopped&&!lines.includes("LOAD_CLICK_REQUESTED"))return {ok:false,text:"单击前已停止，未按下 Load。"};
  if(cancelled)return {ok:true,text:"Load 已打开文件框并取消，未选文件，未执行 Apply。"};
  if(opened)return {ok:false,text:"Load 已打开文件框，尚未确认取消。请检查窗口。"};
  return {ok:false,text:stopped?"Load 单击测试已停止，未确认文件框。":"正在等待原厂 Load 文件框。"};

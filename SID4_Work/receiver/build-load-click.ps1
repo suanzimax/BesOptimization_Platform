@@ -17,12 +17,12 @@ try {
     if ($LASTEXITCODE -ne 0) {throw 'Click fixture compile failed'}
     & .\LoadClickFixture.exe
     if ($LASTEXITCODE -ne 0) {throw 'Native chooser check failed'}
-    & $compiler /nologo /noconfig /nostdlib+ /platform:x86 /target:winexe /main:Desktop /define:PREVIEWCHECK,LOAD_CLICK_ONLY /out:SID4_LoadClick.exe @refs $resource @sources
+    & $compiler /nologo /noconfig /nostdlib+ /platform:x86 /target:winexe /main:Desktop /define:PREVIEWCHECK,LOAD_CLICK_ONLY /out:SID4_LoadClick2.exe @refs $resource @sources
     if ($LASTEXITCODE -ne 0) {throw 'Click-only build failed'}
-    $names=[Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Resolve-Path 'SID4_LoadClick.exe'))).Split([char]0)
+    $names=[Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Resolve-Path 'SID4_LoadClick2.exe'))).Split([char]0)
     foreach ($name in @('Save','Load','Apply','Serve','SetValue','CompletePreviewDialog','FileAction','InvokeOf','Test')) {
         if ($name -cin $names) { throw "Unexpected method $name" }
     }
     if ('ClickAndObserve' -cnotin $names) {throw 'Wrong build'}
-    Get-FileHash -LiteralPath 'SID4_LoadClick.exe'
+    Get-FileHash -LiteralPath 'SID4_LoadClick2.exe'
 } finally { Pop-Location }

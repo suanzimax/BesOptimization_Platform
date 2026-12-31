@@ -21,7 +21,7 @@ sealed partial class Desktop {
             Check(ClickFixture.hits==1 && ClickFixture.cancelled,"Wrong click count or missing Cancel");
             Check(!CancelLabel("Open") && !CancelLabel("OK") &&
                   !CaptionMatches(SaveCaption,false),"Invalid label accepted");
-            Console.WriteLine("PASS: one Load, native chooser, Cancel confirmed, no selection.");
+            Console.WriteLine("PASS: startup focus loss, stable return, one Load, native chooser, Cancel confirmed, no selection.");
             Environment.Exit(0);
         } catch(Exception ex){Console.Error.WriteLine(ex.Message);Environment.Exit(2);}
     }
@@ -30,6 +30,8 @@ sealed partial class Desktop {
 sealed class ClickFixture : Form {
     public static volatile int hits;
     public static volatile bool cancelled;
+    static readonly Stopwatch resumed=new Stopwatch();
+    static bool lost;
     readonly Bitmap reference;
     ClickFixture() {
         FormBorderStyle=FormBorderStyle.None;AutoScaleMode=AutoScaleMode.None;
@@ -44,6 +46,7 @@ sealed class ClickFixture : Form {
         e.Graphics.DrawString("LOCAL DIALOG TEST ONLY",SystemFonts.CaptionFont,Brushes.White,8,4);
     }
     protected override void OnMouseUp(MouseEventArgs e) {
+        if(!lost || resumed.ElapsedMilliseconds<690) Environment.Exit(6);
         if(e.X!=523 || e.Y!=425 || e.Button!=MouseButtons.Left || ++hits!=1) Environment.Exit(3);
         BeginInvoke(new MethodInvoker(delegate {
             using(OpenFileDialog dlg=new OpenFileDialog()) {
@@ -65,7 +68,24 @@ sealed class ClickFixture : Form {
             f.Shown+=delegate {
                 f.Activate();
                 IntPtr w=f.Handle;
-                Thread t=new Thread(new ThreadStart(delegate{Thread.Sleep(700);Desktop.RunTest(w);}));
+                // Reproduce the observed handoff before the first click.
+                System.Windows.Forms.Timer flip=new System.Windows.Forms.Timer();
+                flip.Interval=300;
+                flip.Tick+=delegate {
+                    if(!lost) {
+                        parent.Activate();
+                        if(Form.ActiveForm!=parent)Environment.Exit(7);
+                        lost=true;
+                        flip.Interval=950;
+                    } else {
+                        flip.Stop();
+                        resumed.Start();
+                        f.Activate();
+                        flip.Dispose();
+                    }
+                };
+                flip.Start();
+                Thread t=new Thread(new ThreadStart(delegate{Desktop.RunTest(w);}));
                 t.IsBackground=true;t.Start();
             };
             Application.Run(f);
